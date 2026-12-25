@@ -29,7 +29,7 @@ h1 i{letter-spacing:-.06em}
 .eyebrow:before{width:2.7em;height:2px;background:#ead797}
 .enter{background:var(--w);color:var(--ink);padding:.98em 1.55em;min-width:13em;justify-content:space-between;font-size:1.16em;gap:2.6em;border-radius:3px}
 .enter:hover{background:var(--lime)}.signoff{position:absolute;bottom:5.3vh;left:6.3vw;right:6.3vw;display:flex;align-items:center;justify-content:space-between;font-size:.97em;color:#f0eee0;letter-spacing:.04em}
-.signoff small{letter-spacing:.17em}.paper{animation:appear .24s ease-out;color:var(--ink);border:0;border-radius:9px;padding:2.1em 2.3em;width:min(36vw,630px);box-shadow:0 18px 50px #0002}.paper textarea{font-size:1.2em;line-height:1.75;background:#e9eee6;border-radius:5px;border-color:transparent;min-height:106px;height:25vh}
+.signoff small{letter-spacing:.17em}.paper{animation:appear .24s ease-out;color:var(--ink);border:0;border-radius:9px;padding:2.1em 2.3em;width:min(36vw,630px);box-shadow:0 18px 50px #0002}.paper textarea{word-break:keep-all;font-size:1.2em;line-height:1.75;background:#e9eee6;border-radius:5px;border-color:transparent;min-height:106px;height:25vh}
 .paper .text{font-weight:500;padding:.6em 0}.count,.won{border-radius:4px}.home .cap{margin-bottom:1em}
 .select,.res{min-height:100%;color:var(--w);padding:14vh 4.4vw 4vh}
 .select{background:radial-gradient(ellipse at 47% 110%,#1e4432,transparent 70%),#041f19}
@@ -260,15 +260,20 @@ function modal(title,s,cap='CONCEDE'){dlg.innerHTML='<div class="modal"><div cla
 function help(){modal('경기 조작','<p class="help">P　일시정지 / 재개<br>F　전체화면　 ·　 M　효과음<br>'+(G.game===3?'Space / →　다음 샷<br>':'')+(G.game===1?'Space / →　다음 샷<br>R　직전 샷 다시 보기<br>Tab　현재 순위 확인<br>':'')+'</p><hr><p>'+rules[G.game]+'</p>'+btn('경기로 돌아가기','dlg.close()','main big'))}
 function home(editing=false){
  G=null;let s='<section class="hero"><div class="eyebrow cap">2026 &nbsp; / &nbsp; YEAR END PARTY</div><h1>Club <br><i>Championship</i></h1>'+btn('시작하기 '+ic('right'),'home(true)','enter')+'</section>';
- if(editing)s='<section class="paper"><div class="line"><h2>참가자 명단</h2><b id="count" class="count"></b></div><p>한 줄에 한 명씩 쓰거나 쉼표로 구분하세요.</p><textarea id="entry" spellcheck="false" aria-label="참가자 명단" placeholder="김도영, 이민수, 박지훈, …" oninput="parseNames()"></textarea><div class="line">'+btn('예시 14명 입력','example()','text')+btn('명단 비우기','emptyList()','text')+'</div><div id="error" class="err"></div><div style="height:.65em"></div><div class="flex">'+btn(ic('back'),'home()','outline','타이틀')+'<button id="cont" class="main big" onclick="submitNames()">게임 선택 '+ic('right')+'</button></div></section>';
+ if(editing)s='<section class="paper"><div class="line"><h2>참가자 명단</h2><b id="count" class="count"></b></div><p>이름은 줄바꿈이나 쉼표로 구분해 주세요.</p><textarea id="entry" spellcheck="false" aria-label="참가자 명단" placeholder="이름을 입력하세요" oninput="parseNames()"></textarea><div class="line">'+btn('예시 14명 입력','example()','text')+btn('명단 비우기','emptyList()','text')+'</div><div id="error" class="err"></div><div style="height:.65em"></div><div class="flex">'+btn(ic('back'),'home()','outline','타이틀')+'<button id="cont" class="main big" onclick="submitNames()">게임 선택 '+ic('right')+'</button></div></section>';
  screen('home','<div class="home">'+s+'<div class="signoff"><span>컨시드 3기 &nbsp; · &nbsp; 종강총회</span><small style="letter-spacing:.055em">RAVE RUSH &nbsp; · &nbsp; Made with ElevenMusic</small></div></div>');
  if(editing){$('entry').value=names.join(', ');parseNames()}
 }
 function emptyList(){if(!$('entry').value||confirm('입력한 명단을 비울까요?')){$('entry').value='';parseNames();$('entry').focus()}}
-function example(){if($('entry').value&&!confirm('예시 명단으로 바꿀까요?'))return;$('entry').value='김도영, 이민수, 박지훈, 정민재, 최현우, 윤지우, 한지민, 김서준, 오예린, 이수빈, 강민재, 김하늘, 차준호, 백소연';parseNames()}
+const exampleMembers='강민구 김도영 김동우 김민재 박민규 박소현 박지현 박진형 신부미 우채연 조민근 최강혁 최서연 한지희'.split(' ');
+function example(){
+ const entry=$('entry'),roster=exampleMembers.join(', ');
+ if(entry.value.trim()&&entry.value!==roster&&!confirm('현재 명단을 종총 참가자 14명으로 바꿀까요?'))return;
+ entry.value=roster;entry.scrollTop=0;parseNames()
+}
 function parseNames(){let n=$('entry').value.split(/[,，、;\n\t]+/).map(v=>v.trim().normalize()).filter(Boolean),du=n.find((v,i)=>n.indexOf(v)!==i),e=du?'중복 이름 '+du+' · 동명이인은 구분해 주세요.':n.length>32||n.length===1?'2~32명까지 입력할 수 있어요.':n.some(v=>v.length>14)?'이름은 14자 이내로 입력해 주세요.':'';$('error').textContent=e;$('cont').disabled=!!e||!n.length;$('count').textContent=n.length+'명';return n}
 function submitNames(){names=parseNames();if($('cont').disabled)return;save();select()}
-function select(){G=null;screen('select','<section class="select"><div class="cap">TOURNAMENT &nbsp; / &nbsp; 04 EVENTS</div><div class="line"><h2>게임 선택</h2>'+btn(ic('back')+' 명단 수정 · '+names.length+'명','home(true)','outline')+'</div><div class="games">'+games.map((g,i)=>'<button class="game" style="--pos:' +(i/3*100)+ '%" onclick="setup('+i+')"><span class="num">0'+(i+1)+'</span><div class="gt"><div class="line"><h3>'+g+'</h3>'+ic('right')+'</div><p>'+descs[i]+'</p></div></button>').join('')+'</div><div class="line"><div class="hint"><b>전원 참가</b> 모든 종목은 등록한 인원 전원이 참가합니다.</div>'+btn('참가자 확인','roster()','outline')+'</div></section>');}
+function select(){G=null;screen('select','<section class="select"><div class="cap">TOURNAMENT &nbsp; / &nbsp; 04 EVENTS</div><div class="line"><h2>게임 선택</h2>'+btn(ic('back')+' 명단 수정 · '+names.length+'명','home(true)','outline')+'</div><div class="games">'+games.map((g,i)=>'<button class="game" style="--pos:' +(i/3*100)+ '%" onclick="setup('+i+')"><span class="num">0'+(i+1)+'</span><div class="gt"><div class="line"><h3>'+g+'</h3>'+ic('right')+'</div><p>'+descs[i]+'</p></div></button>').join('')+'</div><div class="line"><div class="hint"><b>전원 참가</b> 경기마다 출발 위치나 샷 순서를 무작위로 정합니다.</div>'+btn('참가자 확인','roster()','outline')+'</div></section>');}
 function roster(){modal('참가자 '+names.length+'명','<div class="popup">'+names.map((n,i)=>'<div class="rank">'+pad(i+1)+dot(i)+esc(n)+'</div>').join('')+'</div>')}
 function setup(i){modal(games[i],'<p>'+rules[i]+'</p><label for="cut">당첨 인원 &nbsp; <small>전체 '+names.length+'명</small></label><div class="step">'+btn('−','adjust(-1)')+'<input id="cut" type="number" required value="1" min="1" max="'+names.length+'">'+btn('+','adjust(1)')+'</div>'+btn('경기 시작 '+ic('right'),'begin('+i+')','main big'),'GAME &nbsp;0'+(i+1))}
 function adjust(d){$('cut').value=clamp(floor(+$('cut').value)+d,1,names.length)}
