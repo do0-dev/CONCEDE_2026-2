@@ -261,7 +261,7 @@ function help(){modal('경기 조작','<p class="help">P　일시정지 / 재개
 function home(editing=false){
  G=null;let s='<section class="hero"><div class="eyebrow cap">2026 &nbsp; / &nbsp; YEAR END PARTY</div><h1>Club <br><i>Championship</i></h1>'+btn('시작하기 '+ic('right'),'home(true)','enter')+'</section>';
  if(editing)s='<section class="paper"><div class="line"><h2>참가자 명단</h2><b id="count" class="count"></b></div><p>한 줄에 한 명씩 쓰거나 쉼표로 구분하세요.</p><textarea id="entry" spellcheck="false" aria-label="참가자 명단" placeholder="김도영, 이민수, 박지훈, …" oninput="parseNames()"></textarea><div class="line">'+btn('예시 14명 입력','example()','text')+btn('명단 비우기','emptyList()','text')+'</div><div id="error" class="err"></div><div style="height:.65em"></div><div class="flex">'+btn(ic('back'),'home()','outline','타이틀')+'<button id="cont" class="main big" onclick="submitNames()">게임 선택 '+ic('right')+'</button></div></section>';
- screen('home','<div class="home">'+s+'<div class="signoff"><span>컨시드 3기 &nbsp; · &nbsp; 종강총회</span><small>CONCEDE &nbsp; GOLF &nbsp; CLUB</small></div></div>');
+ screen('home','<div class="home">'+s+'<div class="signoff"><span>컨시드 3기 &nbsp; · &nbsp; 종강총회</span><small style="letter-spacing:.055em">RAVE RUSH &nbsp; · &nbsp; Made with ElevenMusic</small></div></div>');
  if(editing){$('entry').value=names.join(', ');parseNames()}
 }
 function emptyList(){if(!$('entry').value||confirm('입력한 명단을 비울까요?')){$('entry').value='';parseNames();$('entry').focus()}}
@@ -301,7 +301,7 @@ function downloadLog(){let csv=[['순위','참가자','기록','당첨','경품'
 function historyView(){modal('경기 기록','<p>이 브라우저의 최근 경기 최대 40개</p><div class="popup">'+(logs.length?logs.map((x,i)=>'<button class="log" onclick="results(logs['+i+'])"><b>'+esc(x.prize||games[x.game])+' · '+esc(x.when)+'</b><span class="sub">'+esc(x.data.slice(0,x.k).map(v=>v.name).join(', '))+'</span></button>').join(''):'아직 완료한 경기가 없어요.')+'</div>'+(logs.length?btn('이 기기에서 기록 지우기','clearLogs()','text'):''))}
 function clearLogs(){if(confirm('저장된 경기 기록을 전부 삭제할까요?')){logs=[];save();dlg.close()}}
 
-const media=['assets/marble.mp3','assets/near.mp3','assets/kart.mp3','assets/stroke.mp3','assets/main.mp3'];
+const media=['assets/marble.mp3','assets/near.mp3','assets/kart.mp3','assets/stroke.mp3','assets/main.mp3?v=rave-rush-c8c4a0d'];
 const music=new Audio();music.loop=true;music.preload='auto';let trackNo=-1,unlocked=false,volume=.52;
 function scoreMix(){
  let playing=page==='play',quiet=playing&&G&&(G.phase==='hold'||G.phase==='wait'||G.phase==='break'),silent=document.hidden||!on||playing&&(G.paused||dlg.open);
