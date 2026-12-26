@@ -469,14 +469,20 @@ function rows(data,k,active=-1,result=false,offset=0){
   return '<div class="rank '+(won?'win ':'')+(won&&j===k-1?'cut ':'')+(id===active?'active ':'')+(invalid?'void':pending?'pending':'')+'"><span class="rk">'+rank+'</span>'+dot(id)+'<b class="name">'+nm+'</b>'+(result&&won?'<b class="won">당첨</b>':'')+'<span class="record">'+(r>1?'<small class="extra">연장'+(r-1)+'</small>':'')+rise+esc(rec)+'</span></div>'
  }).join('')
 }
-function board(data,note,active=-1,k=G.k){let a=$('ranks');if($('note').textContent!==note)$('note').textContent=note;let html=rows(data,k,active);if(html!==G.rankHTML){a.style.setProperty('--rh',(a.clientHeight-2)/data.length+'px');a.innerHTML=html;G.rankHTML=html}
+function board(data,note,active=-1,k=G.k){let a=$('ranks');if($('note').textContent!==note)$('note').textContent=note;let html=rows(data,k,active);if(html!==G.rankHTML){a.style.setProperty('--rh',(a.clientHeight-2)/data.length+'px');a.innerHTML=html;G.rankHTML=html;
+ if(active>=0&&a.scrollHeight>a.clientHeight)a.querySelector('.active')?.scrollIntoView({block:'nearest'})
+}
 if($('note').textContent!==note)$('note').textContent=note}
 function controls(){let g=G;scoreMix();if(g.phase==='break'||g.phase==='photo')return;let near=g.game===1,wait=g.phase==='wait';
 $('pause').hidden=!g.paused;
 $('bar').innerHTML='<div class="flex">'+btn(ic('back')+' 나가기','leave()')+(g.prize?'<strong style="max-width:18vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(g.prize)+'</strong>':'')+'</div><div class="flex">'+
  (near?(btn('순위표','showRanks()')+(wait?btn(ic('repeat')+' 다시 보기','replayShot()'):'')):'')+
  (g.game===3?btn(g.speed+'×','fast()','outline'):'')+btn(ic(g.paused?'play':'pause')+(g.paused?'재개':'정지')+' <kbd>P</kbd>','pauseNow()','outline')+
- (near?'<button class="lime" '+(!wait||g.paused?'disabled':'')+' onclick="advance()">'+(g.queue.length?'다음 샷':g.replayLast?'결과 보기':'라운드 종료')+' <kbd>Space</kbd></button>':g.game===3?'<button class="lime" '+(g.phase!=='hold'||g.paused?'disabled':'')+' onclick="takeStroke()">'+(g.finishPending?'결과 보기':shotName(g.wave+1)+' 시작')+' <kbd>Space</kbd></button>':'')+'</div>'}
+ (near?'<button class="lime" '+(!wait||g.paused?'disabled':'')+' onclick="advance()">'+(g.queue.length?'다음 샷':'라운드 종료')+' <kbd>Space</kbd></button>':g.game===3?'<button class="lime" '+(g.phase!=='hold'||g.paused?'disabled':'')+' onclick="takeStroke()">'+(g.finishPending?'결과 보기':shotName(g.wave+1)+' 시작')+' <kbd>Space</kbd></button>':'')+'</div>'}
+// Keep an accidental reload from discarding the draw while it is still live.
+addEventListener('beforeunload',e=>{
+ if(page==='play'&&G&&!G.logged){e.preventDefault();e.returnValue=true}
+});
 function leave(){modal('경기를 나갈까요?','<p>진행 중인 경기 기록은 저장되지 않아요.</p><div class="line">'+btn('계속하기','dlg.close()','outline')+btn('경기 종료','select()','main')+'</div>')}
 function pauseNow(){if(G.phase==='photo'||G.phase==='break')return;G.paused=!G.paused;controls()}
 function fast(){G.speed=G.speed===1?2:1;controls()}
@@ -501,7 +507,7 @@ function reviewDraw(){
  const d=edit,member=new Map(d.data.map(x=>[x.id,x.name]));
  const labels=['출발 위치순','샷 순서','출발 레인순','샷건 배치순'];
  const copy=['공의 중심이 결승선을 통과한 시각으로 판정합니다.','그린과 홀컵에 멈춘 공만 인정합니다. 먼저 통과한 참가자의 순위는 다음 라운드에서도 유지됩니다.','카트 앞부분의 결승선 통과 시각으로 판정합니다.','벌타 포함 타수가 적은 순입니다. 당첨선에서 동점인 사람만 다음 홀에 진출합니다.'];
- let html=d.decisions.map((r,i)=>'<section><h3>'+(i?'연장 '+i:'본 경기')+' · '+r.need+'명 선발</h3><p>'+labels[d.game]+(r.reason==='short'?'　/　그린 미스 재도전':r.reason==='tie'?'　/　당첨선 동점':'')+'</p>'+r.entries.map((e,j)=>'<div class="auditRow"><small>'+pad(j+1)+'</small><b>'+esc(member.get(e.id))+'</b><span>'+esc(e.rec)+'</span><b>'+esc(e.state)+'</b></div>').join('')+'</section>').join('');
+ let html=d.decisions.map((r,i)=>'<section><h3>'+(i?'연장 '+i:'본 경기')+' · '+r.need+'명 선발</h3><p>'+labels[d.game]+(r.reason==='short'?'　/　그린 미스 재도전':r.reason==='tie'?'　/　당첨선 동점':'')+'</p>'+r.entries.map((e,j)=>'<div class="auditRow"><small>'+pad(j+1)+'</small><b>'+esc(member.get(e.id))+'</b><span>'+(e.shape?'<small>'+esc(e.shape)+'</small>　':'')+esc(e.rec)+'</span><b>'+esc(e.state)+'</b></div>').join('')+'</section>').join('');
  modal('판정 내역','<p>'+copy[d.game]+'</p><div class="popup audit">'+html+'</div>',d.data.length+'명 중 '+d.k+'명　·　시작 확률 '+d.odds+'%')
 }
 function downloadLog(){let csv=[['순위','참가자','기록','당첨','경품','라운드'],...edit.data.map((x,i)=>[x.invalid?'미기록':x.shared||i+1,x.name,x.rec,i<edit.k?'당첨':'',edit.prize,x.round||1])].map(r=>r.map(v=>'"'+String(v).replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\r\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='CONCEDE_'+games[edit.game]+'_'+Date.now()+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}
@@ -642,14 +648,25 @@ let goal=at(1000);if(goal<W+50&&goal> -40){check(goal,100,24,684,12);tag('CONCED
   rect(xx-wide/2,by-fs*.79,4,fs*1.58,color(a.id),2);
   txt(names[a.id],xx+1,by,fs,front?ink:cream,'center',700,wide-10)
  }
- vignette(.23);if(photoMode){rect(goal-1,99,3,682,red);tag('PHOTO FINISH    '+time.toFixed(3)+' s',W/2,38,27)}
+ vignette(.23);if(photoMode){rect(goal-1,99,3,682,red);if(G.t<=2.8)tag('PHOTO FINISH    '+time.toFixed(3)+' s',W*.66,38,27)}
  else hud('1,000 m',time>0?'남은 거리  '+ceil(max(0,1000-high))+' m':'출발 준비')
 }
 function raceView(dt=0){
  let g=G,m=g.game===0,s=m?1/60:.05,arr=g.a;
  if(g.phase==='photo'){
- g.t+=dt;let ref=g.photoAt,ts=ref-1+min(1,g.t*.36);cartView(arr,ts,true);hud('결승 판독',g.k+'위 기준');
- if(g.t>2.8){let a=arr.slice().sort((a,b)=>a.finish-b.finish);tag(a.slice(max(g.k-2,0),g.k+1).map(b=>names[b.id]+'  '+b.finish.toFixed(3)+'s').join('     '),W/2,737,24,ink,cream,min(790,W-40));if(g.t>5.35)finish(g.result)}return}
+ g.t+=dt;let ref=g.photoAt,ts=ref-1+min(1,g.t*.36);cartView(arr,ts,true);if(g.t<=2.8)hud('결승 판독',g.k+'위 기준');
+ if(g.t>2.8&&page==='play'){
+  // Leave even the last two lanes unobstructed. Compare the two times either side of the cut.
+  const k=min(g.k,arr.length-1),a=g.photoOrder[k-1],b=g.photoOrder[k],gap=b.finish-a.finish;
+  const decimals=gap<.001?6:3,span=min(W-32,1030),left=(W-span)/2,mid=W/2;
+  if(g.hud){g.hud='';$('hud').innerHTML=''}
+  rect(left,9,span,80,'#02271ffd',6);
+  rect(mid-92,9,184,80,'#e2f2ad',3);
+  txt(k+'위   '+names[a.id]+'   '+a.finish.toFixed(decimals)+'s',left+22,49,28,cream,'left',700,span/2-136);
+  txt((k+1)+'위   '+names[b.id]+'   '+b.finish.toFixed(decimals)+'s',left+span-22,49,28,cream,'right',700,span/2-136);
+  txt(gap.toFixed(decimals)+' s',mid,49,36,ink,'center',700,151,'Digits');
+  if(g.t>5.35)finish(g.result)
+ }return}
  g.t+=dt*(g.slow?.43:1);
  while(g.sim+s<=g.t){g.sim+=s;if(m)stepMarbles(arr,g.sim,s);else for(let a of arr)runCart(a,g.sim,s)}
  let d=a=>m?(a.swirl?3210+(350-a.swirl[1])*2.17:a.y):a.x,order=arr.slice().sort((a,b)=>a.finish&&b.finish?a.finish-b.finish:a.finish?-1:b.finish?1:d(b)-d(a));
@@ -681,7 +698,7 @@ function raceView(dt=0){
  board(data,done+' / '+arr.length+' 완주',-1,g.t<0?0:g.k);
  if(done===arr.length){g.result=data;if(!m&&g.k<arr.length&&order[g.k].finish-order[g.k-1].finish<.1)photo();else finish(data)}}
 }
-function photo(){let g=G;g.phase='photo';g.t=0;g.paused=false;g.photoAt=g.a.slice().sort((a,b)=>a.finish-b.finish)[g.k-1].finish;
+function photo(){let g=G;g.phase='photo';g.t=0;g.paused=false;g.photoOrder=g.a.slice().sort((a,b)=>a.finish-b.finish);g.photoAt=g.photoOrder[g.k-1].finish;
  if(page!=='play'){mount();g.hud='';g.rankHTML='';board(g.result,'결승 판독')}
  $('bar').innerHTML='<b>결승 리플레이</b>'+btn('결과 보기','finish(G.result)','lime')}
 
@@ -775,27 +792,37 @@ function drawHole(x,y,k,t=0,showStick=true){
  }else{
  c.save();c.strokeStyle='#ffffff6e';c.setLineDash([5,7]);c.lineWidth=1.8;c.beginPath();c.ellipse(x,y,r*1.72,h*1.72,0,0,TAU);c.stroke();c.restore()
  }}
-function lower(s,h,q,d,focus){
- const done=q>=1,valid=Number.isFinite(s.score),miss=done&&!valid;
- const nm=names[s.id],ace=s.end==='IN'&&done;
- const badge=miss?'미기록':ace?'홀인원':done?'온 그린':q<.615?'비행 중':'그린 공략';
- const accent=miss?'#ffb497':ace?'#ffda85':'#dcf589';
- const w=min(W*.46,362),y=H-170;
- rect(28,y,w,142,'#02271ff7',5);rect(28,y,6,142,color(s.id),3);
- txt(nm,54,y+36,32,cream,'left',700,w-146);
- txt(badge,28+w-22,y+36,22,accent,'right',700,100);
- const val=miss?placeName(s.end):d.toFixed(2);
- txt(val,52,y+99,miss?41:63,done?accent:cream,'left',700,w-137,miss?uiFont:'Digits');
- txt(miss?'그린 밖':'m',w+2,y+108,miss?22:31,'#f1f8d4','right',700,90);
- let caption=shotShape(s);
- if(done&&valid&&!ace){
-  const rank=1+G.locked.length+G.records.filter(x=>x.score<s.score).length;
-  caption+='   /   '+(G.records.some(x=>x.id!==s.id&&x.score===s.score)?'공동 ':'현재 ')+rank+'위'
- }
- if(done&&miss) caption+='   /   그린 미스';
- const rw=min(W-w-92,max(160,measure(caption,28)+52));
- rect(W-rw-28,H-93,rw,65,'#02271ff0',4);
- txt(caption,W-28-rw/2,H-60,28,miss?'#ffc6ab':cream,'center',700,rw-24)
+// Only the settled frame may show the outcome. Live telemetry reads current position.
+function liveDistance(id,dist){
+ const x=29,y=H-98;
+ rect(x,y,324,69,'#03281feb',5);
+ rect(x,y,6,69,color(id),3);
+ txt(names[id],x+23,y+35,28,cream,'left',700,124);
+ rect(x+161,y+15,1,39,'#ffffff40');
+ txt(dist<.01?'< 1 cm':dist<1?round(dist*100)+' cm':dist.toFixed(1)+' m',x+301,y+35,37,cream,'right',700,121,'Digits')
+}
+function shotResult(s){
+ const miss=!Number.isFinite(s.score),ace=s.end==='IN',other=G.records.filter(v=>v.id!==s.id);
+ const above=other.filter(v=>v.score<s.score).length,tied=other.filter(v=>v.score===s.score).length;
+ const rank=G.locked.length+above+1,cutTie=above<G.need&&above+tied>=G.need;
+ const position=miss?'미기록':cutTie?'당첨선 동점':(tied?'공동 ':'현재 ')+rank+'위';
+ const accent=miss?'#ffb89c':ace?'#ffe09a':'#e0f89d';
+ const w=min(W-60,736),x=(W-w)/2,y=H-158,a=x+w*.31,b=x+w*.65,mid=(a+b)/2;
+ rect(x,y+4,w,128,'#02170f4d',6);rect(x,y,w,128,'#022b22fa',6);
+ rect(x,y,7,128,color(s.id),4);
+ for(const x of [a,b])rect(x,y+20,1,88,'#ffffff38');
+ txt(position,x+30,y+36,24,accent,'left',700,a-x-50);
+ txt(names[s.id],x+30,y+85,40,cream,'left',700,a-x-50);
+ txt(miss?'그린 밖':ace?'홀인원':'온 그린',mid,y+33,23,accent);
+ txt(miss?placeName(s.end):(s.score/100).toFixed(2)+' m',mid,y+84,miss?40:56,accent,'center',700,b-a-35,miss?uiFont:'Digits');
+ // Miniature of the actual flight, sampled from the same trajectory as the main camera.
+ const pts=seq(25,i=>pos(s,i*.615/24)),cx=b+58,dy=max(1,s.az-s.z);
+ const width=max(10,...pts.map(o=>abs(o[0]-s.x)));
+ const path=pts.map(([u,v])=>[cx+25*(u-s.x)/width,y+100-72*(v-s.z)/dy]);
+ c.save();c.setLineDash([3,6]);line([[cx,y+100],[cx,y+24]],'#ffffff66',1.6);c.restore();
+ line(path,accent,3.5);oval(cx,y+100,4,4,cream);oval(...path.at(-1),6,6,accent);
+ txt('SHOT',b+101,y+36,19,'#b9cec4','left');
+ txt(shotShape(s),b+100,y+83,33,cream,'left',700,x+w-b-117);
 }
 function pitchMark(pr,s,q){
  if(q<.615||s.putt||!onGreen(lie(s.ax,s.az,G.h)))return;
@@ -834,12 +861,14 @@ function blast(s,t){
  txt(title,x,y+15,64+8*alpha,accent,'center',900,b-40)
  c.restore()
 }
-function shotView(s,h,t,dur,focus=false){
- let raw=clamp((t-.99)/dur),q=raw<=.57?raw:raw===1?1:.57+.43*(1-clamp(1-(raw-.57)/.43)**1.3),D=holes[h].d;
+function shotView(s,h,t,dur){
+ const settled=G.phase==='wait';
+ let raw=settled?1:clamp((t-.99)/dur),q=raw<=.57?raw:raw===1?1:.57+.43*(1-clamp(1-(raw-.57)/.43)**1.3),D=holes[h].d;
  let [x,z,y]=pos(s,q),dist=hypot(x,z-D),nearPin=hypot(s.tx,s.tz-D),slide=smooth((q-.18)/.56),rise=smooth((q-.12)/.5),landing=smooth((q-.56)/.36),large=nearPin>29;
- let scale0=clamp(1400/max(16,s.travel),5,47),foreshorten=min(26,s.travel*.18);
+ // Identical tee camera for a 5 m miss and a 145 m ace.
+ let scale0=1400/D,foreshorten=26;
  let fz=mix(s.z+foreshorten,z,slide),fx=mix(s.x,x,slide);
- if(s.shape==='슬라이스'||s.shape==='훅')fx=x*(.15+.85*smooth((q-.27)/.36));
+ fx=mix(fx,x,smooth((abs(x)-5)/18)*smooth(q/.35));
  if(!large){fx=mix(fx,x*.47,landing);fz=mix(fz,(z+D)*.5,landing)}
  let tilt=mix(.19,.64,rise),scale=mix(scale0,min(16,322/max(14,abs(s.tz-z))),slide);
  scale=mix(scale,large?16:clamp(470/(max(nearPin,dist)+1.1),15,176),landing);
@@ -852,13 +881,19 @@ function shotView(s,h,t,dur,focus=false){
  if(s.putt){
   tilt=.55;scale=clamp(630/max(2,dist+1.1),24,252);fx=x*.5;fz=(z+D)/2
  }
- if(!s.putt&&q<.6)scale=min(scale,355/max(1,y));
+ // Keep high flights below the HUD using the actual perspective projection.
+ if(q<.615){
+  const cs=sqrt(1-tilt*tilt),dz=z-fz,r=1050/scale;
+  const limit=(dz*tilt+y*cs)*1050/(436-108)-dz*cs+y*tilt;
+  const margin=max(0,24-abs(r-limit));
+  scale=1050/(max(r,limit)+margin*margin/96)
+ }
  let pr=course(h,fx,fz,scale,tilt,t);
  let [bx,by,k]=pr(x,z,y),[gx,gy]=pr(x,z),r=clamp(k*.091,8.8,20);
  pitchMark(pr,s,q);if(q>.8&&s.end!=='IN')[bx,by]=outsideCup(bx,by,pr(0,D),r);
- if(q>.01&&q<.98)trail(pr,s,q,'#fff8de',s.shape==='슬라이스'||s.shape==='훅'?5.6:4.2);
- if(q===1&&onGreen(s.end)&&dist>.15){let [xx,yy]=pr(0,D);c.setLineDash([7,8]);line([[bx,by],[xx,yy]],'#183313ad',2.4);c.setLineDash([])}
- if(!focus&&q>.64&&dist<4&&q<1){let [u,v,k]=pr(0,D);
+ if(q>.01&&q<.98)trail(pr,s,q,'#fff8de',4.6);
+ if(settled&&onGreen(s.end)&&dist>.15){let [xx,yy]=pr(0,D);c.setLineDash([7,8]);line([[bx,by],[xx,yy]],'#183313ad',2.4);c.setLineDash([])}
+ if(q>.64&&dist<4&&q<1){let [u,v,k]=pr(0,D);
  c.save();c.lineWidth=2.8;c.strokeStyle='#fffff09a';c.beginPath();c.ellipse(u,v,clamp(k*.65,37,104),clamp(k*.43,22,66),0,0,TAU);c.stroke();c.restore()}
  if((s.end!=='IN'||q<1)&&(s.end!=='WATER'||q<.68)){
  oval(gx+4,gy+3,r*1.15,r*.52,'#1020168c');
@@ -867,18 +902,16 @@ function shotView(s,h,t,dur,focus=false){
  }
  if(s.end==='WATER'&&q>.61&&q<.97){let u=(q-.61)/.36;for(let i=0;i<24;i++)oval(bx+77*u*sin(i*4),by-(i*11%88)*4*u*(1-u),3,7,'#eeffffaa')}
  vignette();
- if(t<.99&&!focus){
+ if(t<.99){
  c.save();c.globalAlpha=1-smooth((t-.65)/.32);rect(0,0,W,H,'#0217124d');
  c.shadowColor='#021811b0';c.shadowBlur=16;txt(names[s.id],W/2,H*.44,87,cream,'center',800,W*.75);txt('145 M     /     7 IRON',W/2,H*.535,24,'#f3f8cd');c.restore()
  }
- if(t>.99&&!focus)pinMap(x,z,D,q);
- lower(s,h,q,q>=1?s.score/100:dist,focus);
- if(focus&&q>.61)blast(s,(q-.61)*3);
- if(!focus&&s.label==='홀인원'&&q>.96)blast(s,1)
- if(!focus&&['뒷땅','탑볼','슬라이스','훅'].includes(s.shape)&&q>.045&&q<.42){
-  const a=smooth((q-.045)/.065)*(1-smooth((q-.28)/.14));
-  c.save();c.globalAlpha=a;c.shadowColor='#04231b9e';c.shadowBlur=12;
-  txt(s.shape+'!',30,143+15*(1-a),55,'#fff6c2','left',800,285);c.restore()
+ if(settled){
+  shotResult(s);
+  if(s.end==='IN')blast(s,1)
+ }else if(t>.99&&q<1){
+  pinMap(x,z,D,q);
+  liveDistance(s.id,dist)
  }
 }
 function titleShot(t){
@@ -951,19 +984,27 @@ function startRound(ids){
 function nextShot(){
  let g=G;g.phase='shot';g.t=0;g.replaying=false;g.hit=false;g.splashed=false;
  g.current=shot(golfer(g.queue.shift()),0);g.top=Number.isFinite(g.records[0]?.score)?g.records[0].score/100:null;g.border=Number.isFinite(g.records[g.need-1]?.score)?g.records[g.need-1].score/100:null;
- g.duration=(g.current.check||g.current.dist<2?7.35:g.current.dist>24?4.05:5.7);nearBoard();controls()}
+ g.duration=(g.current.check||g.current.dist<2?7.35:g.current.dist>24?4.05:5.7);nearBoard();controls();frameNearest(0)}
+function revealedRecords(){
+ return G.replaying?G.records.filter(r=>r.id!==G.current.id):G.records
+}
 function nearBoard(){
- let g=G,waiting=g.phase==='wait'||g.replaying,extra=(waiting?[]:[g.current.id]).concat(g.queue).map(id=>({id,rec:'—'})),real=g.locked.concat(g.records),data=real.filter(r=>!r.invalid).concat(extra,real.filter(r=>r.invalid),g.out);
- board(data,g.queue.length?'다음　'+names[g.queue[0]]:'마지막 순서',g.current.id,g.locked.length+min(g.need,g.records.filter(v=>isFinite(v.score)).length))}
-function showRanks(){modal('현재 순위','<div class="popup">'+(G.records.length||G.locked.length?rows(G.locked.concat(G.records),min(G.k,G.locked.length+G.records.filter(v=>!v.invalid).length)):'아직 완료한 샷이 없어요.')+'</div>')}
+ const g=G,records=revealedRecords(),extra=(g.phase==='wait'?[]:[g.current.id]).concat(g.queue).map(id=>({id,rec:'—'}));
+ const real=g.locked.concat(records),data=real.filter(r=>!r.invalid).concat(extra,real.filter(r=>r.invalid),g.out);
+ board(data,g.queue.length?'다음　'+names[g.queue[0]]:'마지막 순서',g.current.id,g.locked.length+min(g.need,records.filter(v=>isFinite(v.score)).length))
+}
+function showRanks(){
+ const prev=G.locked.concat(revealedRecords());
+ modal('현재 순위','<div class="popup">'+(prev.length?rows(prev,min(G.k,prev.filter(v=>!v.invalid).length)):'아직 완료한 샷이 없어요.')+'</div>')
+}
 function advance(){let g=G;if(g.phase!=='wait'||g.paused)return;if(g.queue.length)nextShot();else endRound()}
-function replayShot(){let g=G;if(g.phase!=='wait'||g.paused)return;g.replaying=true;g.t=0;g.phase='shot';g.hit=false;g.splashed=false;controls()}
+function replayShot(){let g=G;if(g.phase!=='wait'||g.paused)return;g.replaying=true;g.t=0;g.phase='shot';g.hit=false;g.splashed=false;nearBoard();controls();frameNearest(0)}
 function frameNearest(dt){
  let g=G,s=g.current;g.t+=dt;if(g.phase==='wait'&&!g.needsDraw){return}g.needsDraw=false;
  if(g.phase==='shot'&&g.hit&&!g.splashed&&g.t>.99+g.duration*.605){g.splashed=true;if(s.end==='WATER')texture('water');else sound(186,.13,'triangle',.07)}
  if(g.phase==='shot'&&g.t>=.99&&!g.hit){texture('shot');g.hit=true}
- if(g.phase==='shot'&&g.t>=g.duration+.99){
-  if(!g.replaying){g.records.push({id:s.id,score:s.score,invalid:!Number.isFinite(s.score),point:[s.tx,s.tz],rec:s.end==='IN'?'0.00m':Number.isFinite(s.score)?(s.score/100).toFixed(2)+'m':placeName(s.end)+' · 무효',round:g.round});g.records.sort((a,b)=>a.score-b.score)}
+ if(g.phase==='shot'&&g.t>=g.duration+.99+.16){
+  if(!g.replaying){g.records.push({id:s.id,shape:shotShape(s),score:s.score,invalid:!Number.isFinite(s.score),point:[s.tx,s.tz],rec:s.end==='IN'?'0.00m':Number.isFinite(s.score)?(s.score/100).toFixed(2)+'m':placeName(s.end)+' · 무효',round:g.round});g.records.sort((a,b)=>a.score-b.score)}
   g.replaying=false;g.phase='wait';nearBoard();controls();s.end==='IN'?texture('cup'):isFinite(s.score)?sound(670,.18):sound(233,.21,'triangle',.08,136)}
  hud(g.replaying?'리플레이':(g.round===1?'NEAREST':'연장 '+(g.round-1))+'　'+(g.records.length+(g.phase==='wait'?0:1))+' / '+(g.records.length+g.queue.length+(g.phase==='wait'||g.replaying?0:1)),g.border!==null?'당첨선 '+g.border.toFixed(2)+' m':g.top!==null?'선두 '+g.top.toFixed(2)+' m':'145 m');
  shotView(s,0,g.t,g.duration);
@@ -973,7 +1014,7 @@ function endRound(){
  let g=G,{locked,tie,out,reason}=splitRank(g.records,g.need);
  g.decisions.push({round:g.round,need:g.need,reason,entries:g.order.map(id=>{
   let rec=g.records.find(r=>r.id===id);
-  return {id,rec:rec.rec,state:locked.includes(rec)?'당첨':tie.includes(rec)?(reason==='short'?'재도전':'연장'):rec.invalid?'미기록':'종료'}
+  return {id,rec:rec.rec,shape:rec.shape,state:locked.includes(rec)?'당첨':tie.includes(rec)?(reason==='short'?'재도전':'연장'):rec.invalid?'미기록':'종료'}
  })})
  g.locked.push(...locked);g.out=out.concat(g.out);
  if(g.game===1)g.out.sort((a,b)=>Number(!!a.invalid)-Number(!!b.invalid));
